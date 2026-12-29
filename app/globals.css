@@ -1,0 +1,11 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#f7f7f4;color:#17202b;font-family:Inter,ui-sans-system,system-ui,sans-serif}
+button,input,textarea,select{font:inherit}
+.tabular{font-variant-numeric:tabular-nums}
+.react-flow__attribution{display:none}
+.react-flow__edge-path{stroke:#aeb6af;stroke-width:1.6}
+.react-flow__edge.animated path{stroke-dasharray:5 5}

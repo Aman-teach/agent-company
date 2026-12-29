@@ -1,0 +1,124 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "sqlite"
+  url = env("DATABASE_URL")
+}
+
+model Agent {
+  id String @id
+  name String
+  role String
+  kind String // boss, chief, agent, future
+  status String @default("idle") // idle, working, waiting, blocked, offline
+  currentWork String @default("")
+  salaryTarget Float @default(0)
+  salaryShare Float @default(0) // share of pool, 0..1
+  performanceScore Int @default(70)
+  proactiveScore Int @default(70)
+  qualityScore Int @default(70)
+  permissions String @default("")
+  x Float @default(0)
+  y Float @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  jobs Job[] @relation("JobAssignee")
+  messages Message[]
+  outputs Output[]
+  salaryRecords SalaryRecord[]
+}
+
+model Job {
+  id String @id @default(cuid())
+  title String
+  instruction String
+  state String @default("instructed") // instructed, accepted, working, qa, waiting_boss, done, blocked, parked
+  priority String @default("normal")
+  assigneeId String
+  assignee Agent @relation("JobAssignee", fields:[assigneeId], references:[id])
+  createdBy String @default("Aman")
+  routedBy String @default("Max")
+  dueLabel String @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  messages Message[]
+  outputs Output[]
+  approvals Approval[]
+}
+
+model Message {
+  id String @id @default(cuid())
+  jobId String?
+  job Job? @relation(fields:[jobId], references:[id])
+  agentId String?
+  agent Agent? @relation(fields:[agentId], references:[id])
+  fromName String
+  toName String
+  body String
+  kind String @default("instruction") // instruction, routing, update, qa, decision
+  createdAt DateTime @default(now())
+}
+
+model Approval {
+  id String @id @default(cuid())
+  title String
+  detail String
+  state String @default("waiting") // waiting, approved, parked, rejected
+  jobId String?
+  job Job? @relation(fields:[jobId], references:[id])
+  createdAt DateTime @default(now())
+  decidedAt DateTime?
+}
+
+model Output {
+  id String @id @default(cuid())
+  title String
+  summary String
+  kind String @default("report")
+  agentId String?
+  agent Agent? @relation(fields:[agentId], references:[id])
+  jobId String?
+  job Job? @relation(fields:[jobId], references:[id])
+  createdAt DateTime @default(now())
+}
+
+model RevenueEntry {
+  id String @id @default(cuid())
+  label String
+  amount Float
+  month String // YYYY-MM
+  source String @default("manual")
+  createdAt DateTime @default(now())
+}
+
+model SalarySetting {
+  id String @id @default("main")
+  poolPercent Float @default(30)
+  month String @default("2026-12")
+  updatedAt DateTime @updatedAt
+}
+
+model SalaryRecord {
+  id String @id @default(cuid())
+  agentId String
+  agent Agent @relation(fields:[agentId], references:[id])
+  month String
+  baseEarned Float
+  bonus Float @default(0)
+  deduction Float @default(0)
+  status String @default("held") // held, approved, paid
+  note String @default("")
+  createdAt DateTime @default(now())
+  @@unique([agentId, month])
+}
+
+model Event {
+  id String @id @default(cuid())
+  type String
+  actor String
+  title String
+  detail String @default("")
+  entityId String @default("")
+  createdAt DateTime @default(now())
+}
