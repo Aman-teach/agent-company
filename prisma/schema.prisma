@@ -45,6 +45,7 @@ model Job {
   messages Message[]
   outputs Output[]
   approvals Approval[]
+  attachments Attachment[]
 }
 
 model Message {
@@ -58,6 +59,7 @@ model Message {
   body String
   kind String @default("instruction") // instruction, routing, update, qa, decision
   createdAt DateTime @default(now())
+  attachments Attachment[]
 }
 
 model Approval {
@@ -69,6 +71,7 @@ model Approval {
   job Job? @relation(fields:[jobId], references:[id])
   createdAt DateTime @default(now())
   decidedAt DateTime?
+  attachments Attachment[]
 }
 
 model Output {
@@ -81,6 +84,28 @@ model Output {
   jobId String?
   job Job? @relation(fields:[jobId], references:[id])
   createdAt DateTime @default(now())
+  attachments Attachment[]
+}
+
+model Attachment {
+  id String @id @default(cuid())
+  title String
+  url String
+  type String @default("link") // website, form, pdf, space, image, doc, sheet, file, link
+  createdBy String @default("Max")
+  approvalId String?
+  approval Approval? @relation(fields:[approvalId], references:[id], onDelete:Cascade)
+  jobId String?
+  job Job? @relation(fields:[jobId], references:[id], onDelete:Cascade)
+  outputId String?
+  output Output? @relation(fields:[outputId], references:[id], onDelete:Cascade)
+  messageId String?
+  message Message? @relation(fields:[messageId], references:[id], onDelete:Cascade)
+  createdAt DateTime @default(now())
+  @@index([approvalId])
+  @@index([jobId])
+  @@index([outputId])
+  @@index([messageId])
 }
 
 model RevenueEntry {

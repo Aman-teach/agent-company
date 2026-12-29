@@ -12,3 +12,5 @@ Rules:
 - Every job, message, approval, Agent Credits change and output writes an event.
 - Show agent faces in the graph and inspector. Do not show explanatory metadata labels in the UI.
 - Keep scope stage-sized. Verify with typecheck, tests, build and screenshots.
+- Approval rule: nothing goes to Aman for approval without attached evidence/output when an output exists. Attach the actual report, website, form, PDF, Space, image, doc, sheet, file or link beside the approval so Aman can see it before deciding.
+- Max proactively manages through the dashboard and Kai thread: update jobs, threads, outputs, approvals, attachments and events as work moves.

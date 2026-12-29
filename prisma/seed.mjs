@@ -18,16 +18,26 @@ async function main(){
     {title:'Tuesday Byron core Option A or B',instruction:'Aman chooses keep locked core or swap S5 for Pain 2 family and sleep piece.',state:'waiting_boss',assigneeId:'kai',priority:'high',dueLabel:'Before S5 work'},
     {title:'Kai mining QA',instruction:'8 qualified ideas prepared, 0 saved to Notion, 0 vidIQ. Max QA complete, Aman finalises next job.',state:'qa',assigneeId:'kai',priority:'normal',dueLabel:'29 Dec'},
   ];
+  const report={title:'Kai mining QA report',url:'/reports/kai-mining-qa-29-dec-2026.html',type:'website',createdBy:'Kai'};
   for(const j of jobs){
-    const found=await prisma.job.findFirst({where:{title:j.title}});
-    if(!found){
-      const job=await prisma.job.create({data:j});
+    let job=await prisma.job.findFirst({where:{title:j.title}});
+    if(!job){
+      job=await prisma.job.create({data:j});
       await prisma.message.create({data:{jobId:job.id,agentId:j.assigneeId,fromName:'Max',toName:'Aman',body:j.instruction,kind:'qa'}});
-      await prisma.approval.create({data:{title:j.title,detail:j.instruction,jobId:job.id,state:'waiting'}});
+    }
+    let approval=await prisma.approval.findFirst({where:{title:j.title}});
+    if(!approval) approval=await prisma.approval.create({data:{title:j.title,detail:j.instruction,jobId:job.id,state:'waiting'}});
+    if(j.title==='Kai mining QA'){
+      for(const target of [{approvalId:approval.id},{jobId:job.id}]){
+        const found=await prisma.attachment.findFirst({where:{...target,url:report.url}});
+        if(!found) await prisma.attachment.create({data:{...report,...target}});
+      }
     }
   }
-  const out=await prisma.output.findFirst({where:{title:'Kai daily mining QA'}});
-  if(!out) await prisma.output.create({data:{title:'Kai daily mining QA',summary:'8 qualified ideas prepared, 0 saved to Notion, 0 vidIQ, no scripts or client send.',kind:'qa',agentId:'kai'}});
+  let out=await prisma.output.findFirst({where:{title:'Kai daily mining QA'}});
+  if(!out) out=await prisma.output.create({data:{title:'Kai daily mining QA',summary:'8 qualified ideas prepared, 0 saved to Notion, 0 vidIQ, no scripts or client send.',kind:'qa',agentId:'kai'}});
+  const outAttachment=await prisma.attachment.findFirst({where:{outputId:out.id,url:report.url}});
+  if(!outAttachment) await prisma.attachment.create({data:{...report,outputId:out.id}});
   await prisma.event.create({data:{type:'system.seed',actor:'Max',title:'Agent Company seeded',detail:'December revenue recorded.'}});
 }
 main().finally(()=>prisma.$disconnect());

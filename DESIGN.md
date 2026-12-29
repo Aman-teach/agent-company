@@ -18,3 +18,5 @@ No gradients, glassmorphism, neon glow, purple SaaS defaults, emoji icons, ident
 - Real names, agent faces and numbers only. No explanatory metadata labels in the UI.
 - Every state designed: empty, not connected, loading, blocked, waiting, done.
 - Phone: graph remains first, inspector below, no sideways scroll.
+- Approvals show attachments first-class: title, type, creator, Open button, inline preview for image/PDF/website/form/Space where safe, fallback link for doc/sheet/file.
+- Recent Max/Kai activity stays visible near the graph.

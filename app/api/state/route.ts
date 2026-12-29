@@ -5,10 +5,10 @@ export const dynamic = 'force-dynamic';
 export async function GET(){
   const [agents,jobs,messages,approvals,outputs,revenue,setting,events] = await Promise.all([
     prisma.agent.findMany({orderBy:{createdAt:'asc'}}),
-    prisma.job.findMany({include:{assignee:true},orderBy:{updatedAt:'desc'},take:50}),
-    prisma.message.findMany({orderBy:{createdAt:'desc'},take:80}),
-    prisma.approval.findMany({orderBy:{createdAt:'desc'},take:30}),
-    prisma.output.findMany({include:{agent:true},orderBy:{createdAt:'desc'},take:30}),
+    prisma.job.findMany({include:{assignee:true,attachments:true},orderBy:{updatedAt:'desc'},take:50}),
+    prisma.message.findMany({include:{attachments:true},orderBy:{createdAt:'desc'},take:80}),
+    prisma.approval.findMany({include:{attachments:true,job:{include:{assignee:true}}},orderBy:{createdAt:'desc'},take:30}),
+    prisma.output.findMany({include:{agent:true,attachments:true},orderBy:{createdAt:'desc'},take:30}),
     prisma.revenueEntry.findMany({orderBy:{createdAt:'desc'}}),
     prisma.salarySetting.findUnique({where:{id:'main'}}),
     prisma.event.findMany({orderBy:{createdAt:'desc'},take:80}),

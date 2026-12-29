@@ -5,12 +5,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Background, Controls, Handle, MarkerType, Position, ReactFlow, type Edge, type Node, type NodeProps } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { motion } from 'framer-motion';
-import { BriefcaseBusiness, Check, CircleDollarSign, Clock3, Inbox, ListTodo, MessageSquareText, Pause, Plus, Radio, ChevronDown, Search, ShieldCheck, Sparkles, UserRound, X } from 'lucide-react';
+import { BriefcaseBusiness, Check, CircleDollarSign, Clock3, Inbox, ListTodo, MessageSquareText, Pause, Plus, Radio, ChevronDown, Search, ShieldCheck, Sparkles, UserRound, X, ExternalLink, Paperclip, FileText, Image as ImageIcon, Globe2, FormInput, LayoutDashboard, Table2 } from 'lucide-react';
 import { useUiStore } from '@/lib/store';
 import { agentCredits, rupees } from '@/lib/salary';
 
 type Agent = { id:string; name:string; role:string; kind:string; status:string; currentWork:string; salaryTarget:number; salaryShare:number; performanceScore:number; proactiveScore:number; qualityScore:number; permissions:string; x:number; y:number };
-type Job = { id:string; title:string; instruction:string; state:string; priority:string; dueLabel:string; assignee:Agent; createdAt:string };
+type Attachment = { id:string; title:string; url:string; type:string; createdBy:string };
+type Job = { id:string; title:string; instruction:string; state:string; priority:string; dueLabel:string; assignee:Agent; attachments?:Attachment[]; createdAt:string };
 type State = { agents:Agent[]; jobs:Job[]; messages:any[]; approvals:any[]; outputs:any[]; revenue:any[]; setting:any; events:any[]; finance:{month:string;monthRevenue:number;pool:number;salaries:any[]} };
 
 async function fetchJson(url:string, init?:RequestInit){ const r=await fetch(url,init); const text=await r.text(); let data:any=null; try{ data=text?JSON.parse(text):null; }catch{ data=text; } if(!r.ok){ const message=typeof data?.error==='string'?data.error:data?.error?'Request failed. Check the fields and try again.':String(data||'Request failed'); throw new Error(message); } return data; }
@@ -42,6 +43,36 @@ function Dropdown({value,options,onValueChange,label,className=''}:{value:string
         <span>{option.label}</span>{option.value===value&&<Check className="h-4 w-4" />}
       </button>)}
     </div>}
+  </div>;
+}
+
+
+function attachmentIcon(type:string){ if(type==='image') return ImageIcon; if(type==='pdf'||type==='doc'||type==='file') return FileText; if(type==='sheet') return Table2; if(type==='form') return FormInput; if(type==='space') return LayoutDashboard; return Globe2; }
+function AttachmentList({attachments,compact=false}:{attachments?:Attachment[];compact?:boolean}){
+  if(!attachments?.length) return null;
+  return <div className="mt-3 space-y-3">{attachments.map(att=>{
+    const Icon=attachmentIcon(att.type);
+    const canFrame=['website','form','pdf','space'].includes(att.type) && (att.url.startsWith('/')||att.url.startsWith('https://')||att.url.startsWith('http://'));
+    return <div key={att.id} className="overflow-hidden rounded-2xl border border-[#d9ddd8] bg-[#fbfbf8]">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
+        <div className="flex min-w-0 items-center gap-2"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white ring-1 ring-[#d9ddd8]"><Icon className="h-4 w-4 text-[#41634a]" /></span><div className="min-w-0"><div className="truncate text-sm font-medium">{att.title}</div><div className="text-xs capitalize text-[#68736d]">{att.type} · {att.createdBy}</div></div></div>
+        <a href={att.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-[#17202b] px-3 py-1.5 text-xs font-medium text-white">Open <ExternalLink className="h-3.5 w-3.5" /></a>
+      </div>
+      {!compact && att.type==='image' && <img src={att.url} alt={att.title} className="max-h-[420px] w-full object-contain bg-white" loading="lazy" />}
+      {!compact && canFrame && <iframe title={att.title} src={att.url} className="h-[360px] w-full border-t border-[#e3e6e0] bg-white" loading="lazy" sandbox="allow-scripts allow-forms allow-popups allow-same-origin" />}
+      {!compact && !canFrame && att.type!=='image' && <div className="border-t border-[#e3e6e0] px-3 py-2 text-xs text-[#68736d] break-all">{att.url}</div>}
+    </div>;
+  })}</div>;
+}
+function AddAttachment({approvalId,onDone}:{approvalId:string;onDone:()=>void}){
+  const [open,setOpen]=useState(false); const [title,setTitle]=useState(''); const [url,setUrl]=useState(''); const [type,setType]=useState('link');
+  const add=useMutation({mutationFn:()=>fetchJson('/api/attachments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({approvalId,title,url,type,createdBy:'Max'})}),onSuccess:()=>{setTitle('');setUrl('');setOpen(false);onDone();}});
+  if(!open) return <button onClick={()=>setOpen(true)} className="mt-3 inline-flex items-center gap-1 rounded-full border border-[#d9ddd8] bg-white px-3 py-1.5 text-xs font-medium"><Paperclip className="h-3.5 w-3.5" />Attach</button>;
+  return <div className="mt-3 grid gap-2 rounded-2xl border border-[#d9ddd8] bg-[#fbfbf8] p-3">
+    <input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Attachment title" className="rounded-lg border border-[#d9ddd8] bg-white px-3 py-2 text-sm" />
+    <input value={url} onChange={e=>setUrl(e.target.value)} placeholder="https:// link or /reports/file.html" className="rounded-lg border border-[#d9ddd8] bg-white px-3 py-2 text-sm" />
+    <div className="grid grid-cols-[1fr_auto_auto] gap-2"><Dropdown label="Attachment type" value={type} onValueChange={v=>setType(String(v))} options={['website','form','pdf','space','image','doc','sheet','file','link'].map(v=>({value:v,label:v}))} /><button disabled={!title.trim()||!url.trim()||add.isPending} onClick={()=>add.mutate()} className="rounded-lg bg-[#243b6b] px-3 py-2 text-sm text-white disabled:opacity-40">Add</button><button onClick={()=>setOpen(false)} className="rounded-lg border border-[#d9ddd8] bg-white px-3 py-2 text-sm">Cancel</button></div>
+    {add.isError&&<p role="alert" className="text-sm text-[#8a3b2a]">{(add.error as Error).message}</p>}
   </div>;
 }
 
@@ -79,6 +110,7 @@ export default function Dashboard(){
   const [jobFilter,setJobFilter]=useState('all');
   const [priority,setPriority]=useState('normal');
   const [dueLabel,setDueLabel]=useState('');
+  const [attachTitle,setAttachTitle]=useState(''); const [attachUrl,setAttachUrl]=useState(''); const [attachType,setAttachType]=useState('link');
 
   const stateQ=useQuery<State>({queryKey:['state'],queryFn:()=>fetchJson('/api/state')});
   const todoQ=useQuery({queryKey:['todoist'],queryFn:()=>fetchJson('/api/todoist')});
@@ -93,7 +125,7 @@ export default function Dashboard(){
   useEffect(()=>{ if(stateQ.data?.setting?.poolPercent) setPoolPercent(String(stateQ.data.setting.poolPercent)); },[stateQ.data?.setting?.poolPercent]);
 
   const invalidate=()=>queryClient.invalidateQueries({queryKey:['state']});
-  const createJob=useMutation({mutationFn:()=>fetchJson('/api/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title,instruction,assigneeId:assignee,priority,dueLabel})}),onSuccess:()=>{setTitle('');setInstruction('');setDueLabel('');invalidate();}});
+  const createJob=useMutation({mutationFn:()=>fetchJson('/api/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title,instruction,assigneeId:assignee,priority,dueLabel,attachment:attachUrl.trim()?{title:attachTitle.trim()||title,url:attachUrl.trim(),type:attachType,createdBy:'Aman'}:undefined})}),onSuccess:()=>{setTitle('');setInstruction('');setDueLabel('');setAttachTitle('');setAttachUrl('');invalidate();}});
   const patchJob=useMutation({mutationFn:({id,state}:{id:string;state:string})=>fetchJson(`/api/jobs/${id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({state})}),onSuccess:invalidate});
   const decide=useMutation({mutationFn:({id,state}:{id:string;state:string})=>fetchJson(`/api/approvals/${id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({state})}),onSuccess:invalidate});
   const saveSalary=useMutation({mutationFn:()=>fetchJson('/api/salary',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({poolPercent:Number(poolPercent),month:stateQ.data?.finance.month||'2026-12',revenueLabel,revenueAmount:revenueAmount?Number(revenueAmount):undefined})}),onSuccess:()=>{setRevenueAmount('');setRevenueLabel('');invalidate();}});
@@ -155,6 +187,7 @@ export default function Dashboard(){
           <div className="text-[#68736d]">Click a face to inspect. Drag to arrange.</div>
         </div>
 
+        <div className="border-t border-[#d9ddd8] bg-[#fbfbf8] px-4 py-3 md:px-6"><div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm"><span className="font-semibold">Recent activity</span>{data.events.slice(0,3).map(e=><span key={e.id} className="text-[#68736d]"><span className="font-medium text-[#17202b]">{e.actor}</span> · {e.title}</span>)}</div></div>
         <div className="bg-white px-4 py-5 md:px-6">
           <div className="no-scrollbar flex gap-1 overflow-x-auto border-b border-[#e3e6e0] pb-2">
             {tabs.map(([id,label,Icon])=><button key={id} onClick={()=>setTab(id)} className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm ${tab===id?'bg-[#17202b] text-white':'text-[#68736d] hover:bg-[#f0f1ec]'}`}><Icon className="h-4 w-4" />{label}</button>)}
@@ -166,10 +199,10 @@ export default function Dashboard(){
                 <Dropdown label="Filter jobs by state" value={jobFilter} onValueChange={setJobFilter} options={[{value:'all',label:'All states'},...['instructed','accepted','working','qa','waiting_boss','done','blocked','parked'].map(state=>({value:state,label:pretty(state)}))]} />
               </div>
               {patchJob.isError&&<p role="alert" className="mb-3 rounded-xl bg-[#f3ded8] px-3 py-2 text-sm text-[#8a3b2a]">{(patchJob.error as Error).message}</p>}
-              {visibleJobs.length===0?<div className="rounded-xl border border-dashed border-[#c7ccc4] p-5 text-sm text-[#68736d]">No jobs match this view.</div>:<div className="divide-y divide-[#eceee9]">{visibleJobs.map(job=><div key={job.id} className="grid gap-3 py-3 md:grid-cols-[1fr_180px] md:items-start"><div><div className="font-medium">{job.title}</div><div className="mt-1 text-sm text-[#68736d]">{job.instruction}</div><div className="mt-2 flex flex-wrap gap-2 text-xs"><span className={`rounded-full px-2 py-0.5 ${statusTone(job.state)}`}>{pretty(job.state)}</span><span className="rounded-full bg-[#eceee9] px-2 py-0.5 text-[#68736d]">{job.assignee.name}</span>{job.dueLabel&&<span className="rounded-full bg-[#f6ead2] px-2 py-0.5 text-[#7c5410]">{job.dueLabel}</span>}</div></div><Dropdown label={`State for ${job.title}`} value={job.state} onValueChange={state=>patchJob.mutate({id:job.id,state:String(state)})} options={['instructed','accepted','working','qa','waiting_boss','done','blocked','parked'].map(state=>({value:state,label:pretty(state)}))} /></div>)}</div>}
+              {visibleJobs.length===0?<div className="rounded-xl border border-dashed border-[#c7ccc4] p-5 text-sm text-[#68736d]">No jobs match this view.</div>:<div className="divide-y divide-[#eceee9]">{visibleJobs.map(job=><div key={job.id} className="grid gap-3 py-3 md:grid-cols-[1fr_180px] md:items-start"><div><div className="font-medium">{job.title}</div><div className="mt-1 text-sm text-[#68736d]">{job.instruction}</div><div className="mt-2 flex flex-wrap gap-2 text-xs"><span className={`rounded-full px-2 py-0.5 ${statusTone(job.state)}`}>{pretty(job.state)}</span><span className="rounded-full bg-[#eceee9] px-2 py-0.5 text-[#68736d]">{job.assignee.name}</span>{job.dueLabel&&<span className="rounded-full bg-[#f6ead2] px-2 py-0.5 text-[#7c5410]">{job.dueLabel}</span>}</div><AttachmentList attachments={job.attachments} compact /></div><Dropdown label={`State for ${job.title}`} value={job.state} onValueChange={state=>patchJob.mutate({id:job.id,state:String(state)})} options={['instructed','accepted','working','qa','waiting_boss','done','blocked','parked'].map(state=>({value:state,label:pretty(state)}))} /></div>)}</div>}
             </div>}
-            {tab==='threads' && (data.messages.length===0?<div className="rounded-xl border border-dashed border-[#c7ccc4] p-5 text-sm text-[#68736d]">No messages yet.</div>:<div className="space-y-3">{data.messages.map(m=><div key={m.id} className="grid grid-cols-[110px_1fr] gap-3 border-b border-[#eceee9] pb-3 text-sm"><div className="text-[#68736d]"><span className="font-medium text-[#17202b]">{m.fromName}</span> → {m.toName}<div className="text-xs">{m.kind}</div></div><div>{m.body}</div></div>)}</div>)}
-            {tab==='approvals' && <div className="divide-y divide-[#eceee9]">{data.approvals.map(a=><div key={a.id} className="flex flex-wrap items-start justify-between gap-3 py-3"><div className="max-w-2xl"><div className="font-medium">{a.title}</div><div className="mt-1 text-sm text-[#68736d]">{a.detail}</div><span className={`mt-2 inline-block rounded-full px-2 py-0.5 text-xs ${statusTone(a.state==='waiting'?'waiting':a.state)}`}>{a.state}</span></div>{a.state==='waiting'&&<div className="flex gap-2"><button onClick={()=>decide.mutate({id:a.id,state:'approved'})} className="rounded-lg bg-[#243b6b] px-3 py-2 text-sm text-white"><Check className="mr-1 inline h-4 w-4" />Approve</button><button onClick={()=>decide.mutate({id:a.id,state:'parked'})} className="rounded-lg border border-[#d9ddd8] px-3 py-2 text-sm"><Pause className="mr-1 inline h-4 w-4" />Park</button><button onClick={()=>decide.mutate({id:a.id,state:'rejected'})} className="rounded-lg border border-[#d9ddd8] px-3 py-2 text-sm"><X className="mr-1 inline h-4 w-4" />Reject</button></div>}</div>)}</div>}
+            {tab==='threads' && (data.messages.length===0?<div className="rounded-xl border border-dashed border-[#c7ccc4] p-5 text-sm text-[#68736d]">No messages yet.</div>:<div className="space-y-3">{data.messages.map(m=><div key={m.id} className="grid grid-cols-[110px_1fr] gap-3 border-b border-[#eceee9] pb-3 text-sm"><div className="text-[#68736d]"><span className="font-medium text-[#17202b]">{m.fromName}</span> → {m.toName}<div className="text-xs">{m.kind}</div></div><div>{m.body}<AttachmentList attachments={m.attachments} compact /></div></div>)}</div>)}
+            {tab==='approvals' && <div className="divide-y divide-[#eceee9]">{data.approvals.map(a=><div key={a.id} className="grid gap-3 py-4 lg:grid-cols-[minmax(0,1fr)_auto]"><div className="min-w-0"><div className="font-medium">{a.title}</div><div className="mt-1 text-sm text-[#68736d]">{a.detail}</div><span className={`mt-2 inline-block rounded-full px-2 py-0.5 text-xs ${statusTone(a.state==='waiting'?'waiting':a.state)}`}>{a.state}</span>{a.job?.assignee&&<span className="ml-2 text-xs text-[#68736d]">{a.job.assignee.name}</span>}<AttachmentList attachments={a.attachments} />{a.state==='waiting'&&(!a.attachments?.length)&&<p className="mt-3 rounded-xl bg-[#f6ead2] px-3 py-2 text-sm text-[#7c5410]">No attachment yet. Add the report or output before deciding.</p>}<AddAttachment approvalId={a.id} onDone={invalidate} /></div>{a.state==='waiting'&&<div className="flex gap-2"><button onClick={()=>decide.mutate({id:a.id,state:'approved'})} className="rounded-lg bg-[#243b6b] px-3 py-2 text-sm text-white"><Check className="mr-1 inline h-4 w-4" />Approve</button><button onClick={()=>decide.mutate({id:a.id,state:'parked'})} className="rounded-lg border border-[#d9ddd8] px-3 py-2 text-sm"><Pause className="mr-1 inline h-4 w-4" />Park</button><button onClick={()=>decide.mutate({id:a.id,state:'rejected'})} className="rounded-lg border border-[#d9ddd8] px-3 py-2 text-sm"><X className="mr-1 inline h-4 w-4" />Reject</button></div>}</div>)}</div>}
             {tab==='salary' && <div>
               <div className="grid gap-4 md:grid-cols-3">
                 <div><div className="text-xs uppercase tracking-wide text-[#68736d]">Revenue {data.finance.month}</div><div className="tabular mt-1 text-3xl font-semibold">{rupees(data.finance.monthRevenue)}</div></div>
@@ -186,7 +219,7 @@ export default function Dashboard(){
               </div>
             </div>}
             {tab==='todoist' && <div>{todoQ.data?.connected ? <div className="divide-y divide-[#eceee9]">{todoQ.data.tasks.map((t:any)=><div key={t.id} className="flex justify-between gap-3 py-2.5 text-sm"><span>{t.content}</span><span className="text-[#68736d]">{t.due||''}</span></div>)}</div> : <div className="rounded-xl border border-dashed border-[#c7ccc4] p-4 text-sm text-[#68736d]"><ListTodo className="mb-2 h-5 w-5" />{todoQ.data?.message||'Todoist not connected yet.'}<div className="mt-2">Add <code>TODOIST_API_TOKEN</code> to local <code>.env</code>, restart, and your tasks appear here beside agent work.</div></div>}</div>}
-            {tab==='outputs' && (data.outputs.length===0?<div className="rounded-xl border border-dashed border-[#c7ccc4] p-5 text-sm text-[#68736d]">No outputs yet.</div>:<div className="divide-y divide-[#eceee9]">{data.outputs.map(o=><div key={o.id} className="py-3"><div className="font-medium">{o.title}</div><div className="mt-1 text-sm text-[#68736d]">{o.summary}</div><div className="mt-1 text-xs text-[#68736d]">{o.agent?.name||'Company'} · {o.kind}</div></div>)}</div>)}
+            {tab==='outputs' && (data.outputs.length===0?<div className="rounded-xl border border-dashed border-[#c7ccc4] p-5 text-sm text-[#68736d]">No outputs yet.</div>:<div className="divide-y divide-[#eceee9]">{data.outputs.map(o=><div key={o.id} className="py-3"><div className="font-medium">{o.title}</div><div className="mt-1 text-sm text-[#68736d]">{o.summary}</div><div className="mt-1 text-xs text-[#68736d]">{o.agent?.name||'Company'} · {o.kind}</div><AttachmentList attachments={o.attachments} /></div>)}</div>)}
             {tab==='events' && (data.events.length===0?<div className="rounded-xl border border-dashed border-[#c7ccc4] p-5 text-sm text-[#68736d]">No events yet.</div>:<div className="divide-y divide-[#eceee9]">{data.events.map(e=><div key={e.id} className="grid gap-1 py-2.5 text-sm md:grid-cols-[150px_1fr]"><div className="text-[#68736d]">{new Date(e.createdAt).toLocaleString('en-IN')}</div><div><span className="font-medium">{e.actor}</span> · {e.title}{e.detail&&<div className="text-[#68736d]">{e.detail}</div>}</div></div>)}</div>)}
           </motion.div>
         </div>
@@ -210,7 +243,7 @@ export default function Dashboard(){
         <div className="mt-5 space-y-5">
             <div><h3 className="text-sm font-semibold">Recent jobs</h3>{selectedJobs.length===0?<p className="mt-1 text-sm text-[#68736d]">No jobs yet.</p>:<div className="mt-2 divide-y divide-[#e3e6e0]">{selectedJobs.map(job=><div key={job.id} className="flex items-center justify-between gap-2 py-2 text-sm"><span>{job.title}</span><span className={`rounded-full px-2 py-0.5 text-xs ${statusTone(job.state)}`}>{pretty(job.state)}</span></div>)}</div>}</div>
             <div><h3 className="text-sm font-semibold">Recent messages</h3>{selectedMessages.length===0?<p className="mt-1 text-sm text-[#68736d]">No messages yet.</p>:<div className="mt-2 space-y-2">{selectedMessages.map(m=><p key={m.id} className="text-sm leading-relaxed"><span className="font-medium">{m.fromName}:</span> <span className="text-[#68736d]">{m.body}</span></p>)}</div>}</div>
-            <div><h3 className="text-sm font-semibold">Outputs</h3>{selectedOutputs.length===0?<p className="mt-1 text-sm text-[#68736d]">No outputs yet.</p>:<div className="mt-2 space-y-2">{selectedOutputs.map(o=><div key={o.id} className="text-sm"><div className="font-medium">{o.title}</div><div className="text-[#68736d]">{o.summary}</div></div>)}</div>}</div>
+            <div><h3 className="text-sm font-semibold">Outputs</h3>{selectedOutputs.length===0?<p className="mt-1 text-sm text-[#68736d]">No outputs yet.</p>:<div className="mt-2 space-y-2">{selectedOutputs.map(o=><div key={o.id} className="text-sm"><div className="font-medium">{o.title}</div><div className="text-[#68736d]">{o.summary}</div><AttachmentList attachments={o.attachments} compact /></div>)}</div>}</div>
           </div>
         </motion.div>}
 
@@ -221,6 +254,7 @@ export default function Dashboard(){
             <Dropdown label="Choose agent" value={assignee} onValueChange={value=>setAssignee(String(value))} options={data.agents.filter(a=>a.kind==='chief'||a.kind==='agent').map(a=>({value:a.id,label:`${a.name} · ${a.role}`}))} />
             <input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Job title" className="w-full rounded-lg border border-[#d9ddd8] bg-white px-3 py-2.5" />
             <div className="grid grid-cols-2 gap-2"><Dropdown label="Priority" value={priority} onValueChange={value=>setPriority(String(value))} options={[{value:'low',label:'Low priority'},{value:'normal',label:'Normal priority'},{value:'high',label:'High priority'}]} /><input value={dueLabel} onChange={e=>setDueLabel(e.target.value)} placeholder="Due label" className="rounded-lg border border-[#d9ddd8] bg-white px-3 py-2.5" /></div>
+            <div className="grid gap-2 rounded-2xl border border-dashed border-[#c7ccc4] bg-white/60 p-3"><div className="flex items-center gap-2 text-sm font-medium"><Paperclip className="h-4 w-4" />Attachment optional</div><input value={attachTitle} onChange={e=>setAttachTitle(e.target.value)} placeholder="Attachment title" className="rounded-lg border border-[#d9ddd8] bg-white px-3 py-2 text-sm" /><input value={attachUrl} onChange={e=>setAttachUrl(e.target.value)} placeholder="https:// link or /reports/file.html" className="rounded-lg border border-[#d9ddd8] bg-white px-3 py-2 text-sm" /><Dropdown label="Attachment type" value={attachType} onValueChange={v=>setAttachType(String(v))} options={['website','form','pdf','space','image','doc','sheet','file','link'].map(v=>({value:v,label:v}))} /></div>
             <textarea value={instruction} onChange={e=>setInstruction(e.target.value)} placeholder="Exact instruction, scope, deadline, what not to do" rows={5} className="w-full resize-none rounded-lg border border-[#d9ddd8] bg-white px-3 py-2.5" />
             <button disabled={!title.trim()||!instruction.trim()||createJob.isPending} onClick={()=>createJob.mutate()} className="w-full rounded-lg bg-[#243b6b] px-4 py-2.5 font-medium text-white disabled:opacity-40">{createJob.isPending?'Sending…':'Send instruction'}</button>
             {createJob.isSuccess&&<p className="text-sm text-[#41634a]">Instruction saved.</p>}{createJob.isError&&<p role="alert" className="rounded-xl bg-[#f3ded8] px-3 py-2 text-sm text-[#8a3b2a]">{(createJob.error as Error).message}</p>}

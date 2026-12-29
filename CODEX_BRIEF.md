@@ -194,3 +194,6 @@ Before saying done:
 - Do not invent Kai direct API access
 
 Build like a proper company system Aman will use daily, not a demo.
+
+## Approval attachments update
+Aman must see the actual thing before approving. Every approval with an existing output must carry one or more attachments: website, form, PDF, Space, image, doc, sheet, file or link. Attachments also belong on jobs, outputs and messages. Max proactively updates dashboard threads, jobs, outputs, approvals, attachments and events while managing Kai.
