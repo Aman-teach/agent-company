@@ -200,7 +200,7 @@ Aman must see the actual thing before approving. Every approval with an existing
 
 
 ## Security, live access and graph flow
-- Single-user login protects dashboard, reports and APIs. Password hash, session secret and bridge secret come from environment variables only.
+- Single-user login protects dashboard, reports and APIs. First run shows Create your account on `/login` when no database or environment account exists; setup works once, hashes the password with scrypt, and requires `AGENT_COMPANY_SETUP_TOKEN` when set. Environment account remains optional. Session and bridge secrets come from environment variables only. Local reset is `AGENT_COMPANY_RESET_CONFIRM=DELETE_ACCOUNT npm run auth:reset`; never expose public reset.
 - Deploy-ready instructions live in DEPLOY.md. Do not deploy to an external host without Aman's account and approval.
 - Max connects through the secret-protected Max Bridge event flow. Kai routes through Max.
 - Max-Kai and Aman-Max graph connections must feel smooth: curved edges, subtle live pulse, hover/selected focus, polished pan/zoom controls.

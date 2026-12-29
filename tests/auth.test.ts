@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createSessionToken, isBridgeAuthorized, verifySessionToken } from '../lib/auth-core';
-import { clearLoginFailures, hashPassword, loginRateLimit, recordLoginFailure, resetLoginRateLimitForTests, verifyPassword } from '../lib/auth';
+import { authConfigured, clearLoginFailures, hashPassword, loginRateLimit, normalizeUsername, recordLoginFailure, resetLoginRateLimitForTests, setupTokenRequired, verifyPassword, verifySetupToken } from '../lib/auth';
 
 const originalEnv = { ...process.env };
 afterEach(() => { process.env = { ...originalEnv }; resetLoginRateLimitForTests(); });
@@ -28,6 +28,24 @@ describe('auth', () => {
     process.env.MAX_BRIDGE_SECRET = 'bridge-secret-with-more-than-32-characters';
     expect(isBridgeAuthorized(new Headers({ authorization: 'Bearer bridge-secret-with-more-than-32-characters' }))).toBe(true);
     expect(isBridgeAuthorized(new Headers({ authorization: 'Bearer wrong' }))).toBe(false);
+  });
+
+  it('does not treat placeholder env account values as configured', () => {
+    process.env.AGENT_COMPANY_USERNAME = 'aman';
+    process.env.AGENT_COMPANY_PASSWORD_HASH = 'scrypt$32768$8$1$replace-with-generated-salt$replace-with-generated-hash';
+    delete process.env.AGENT_COMPANY_PASSWORD;
+    expect(authConfigured()).toBe(false);
+    expect(normalizeUsername(' AmanXMedia@Gmail.com ')).toBe('amanxmedia@gmail.com');
+  });
+
+  it('requires setup token only when configured', () => {
+    delete process.env.AGENT_COMPANY_SETUP_TOKEN;
+    expect(setupTokenRequired()).toBe(false);
+    expect(verifySetupToken(undefined)).toBe(true);
+    process.env.AGENT_COMPANY_SETUP_TOKEN = 'setup-secret';
+    expect(setupTokenRequired()).toBe(true);
+    expect(verifySetupToken('wrong')).toBe(false);
+    expect(verifySetupToken('setup-secret')).toBe(true);
   });
 
   it('rate limits repeated login failures', () => {

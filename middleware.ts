@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { SESSION_COOKIE, sessionSecret, verifySessionToken } from '@/lib/auth-core';
 
-const PUBLIC_PATHS = new Set(['/login', '/api/auth/login', '/api/health', '/favicon.ico']);
+const PUBLIC_PATHS = new Set(['/login', '/api/auth/login', '/api/auth/setup', '/api/auth/status', '/api/health', '/favicon.ico']);
 
 function sameOrigin(req: NextRequest): boolean {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return true;

@@ -28,21 +28,29 @@ Set these in the host secret store, never in GitHub:
 
 ```text
 DATABASE_URL=postgresql://...
-AGENT_COMPANY_USERNAME=aman
-AGENT_COMPANY_PASSWORD_HASH=scrypt$32768$8$1$...
 AGENT_COMPANY_SESSION_SECRET=<at least 32 random characters>
 MAX_BRIDGE_SECRET=<different secret, at least 32 random characters>
+AGENT_COMPANY_SETUP_TOKEN=<recommended, at least 32 random characters>
 TODOIST_API_TOKEN=<optional>
 NEXT_PUBLIC_APP_NAME=Agent Company
 ```
 
-Generate the password hash locally without putting the password in shell history:
+First-run account setup happens on `/login` when no database account and no environment account exist. Set `AGENT_COMPANY_SETUP_TOKEN` before public deploy so only Aman can complete that one-time setup; the login page asks for it only during setup. If the token is not set, first setup is still allowed only once, so create the account immediately after deploy.
+
+Optional environment account instead of database account:
+
+```text
+AGENT_COMPANY_USERNAME=aman
+AGENT_COMPANY_PASSWORD_HASH=scrypt$32768$8$1$...
+```
+
+Generate that hash locally without putting the password in shell history:
 
 ```bash
 printf '%s' 'your-long-password' | npm run auth:hash
 ```
 
-`AGENT_COMPANY_PASSWORD` is a local-only fallback and is ignored in production. Production login fails closed if the username, password hash or a 32+ character session secret is missing.
+`AGENT_COMPANY_PASSWORD` is a local-only fallback and is ignored in production. Production sessions fail closed if a 32+ character session secret is missing.
 
 ## Deploy steps
 
@@ -53,7 +61,7 @@ printf '%s' 'your-long-password' | npm run auth:hash
 5. Attach the domain and confirm HTTPS.
 6. Open `/api/health`; it should return only `{ "ok": true, "service": "agent-company" }`.
 7. Open `/`; it should redirect to `/login`.
-8. Sign in, confirm the graph loads, then log out and confirm `/api/state` returns 401.
+8. Open `/login`, create the account with the setup token if configured, confirm the graph loads, then log out, sign in again, and confirm `/api/state` returns 401 while logged out.
 9. Rotate `MAX_BRIDGE_SECRET` if it was ever shared in chat or logs.
 
 ## How Max connects
@@ -83,5 +91,16 @@ The bridge secret is separate from Aman's login. The bridge can read company eve
 - Password: scrypt hash, timing-safe verification, login rate limiting.
 - Mutations: same-origin check plus SameSite cookie.
 - Headers: CSP, frame denial, nosniff, no-referrer, permissions policy, HSTS.
-- Public routes: only `/login`, login API and minimal `/api/health`. Bridge routes require the bridge secret.
+- Public routes: only `/login`, auth status/login/setup APIs and minimal `/api/health`. Setup works only before the first account exists and requires `AGENT_COMPANY_SETUP_TOKEN` when set. Bridge routes require the bridge secret.
 - No system is literally foolproof. Keep the host account protected with MFA, use a long unique password, keep secrets out of chat, and rotate secrets after any suspected leak.
+
+
+## Local account reset
+
+There is no public password reset. On a trusted local machine only:
+
+```bash
+AGENT_COMPANY_RESET_CONFIRM=DELETE_ACCOUNT npm run auth:reset
+```
+
+This deletes the saved database account only. Company data stays. Open `/login` and create the account again.

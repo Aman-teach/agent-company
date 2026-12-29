@@ -50,8 +50,8 @@ export async function verifySessionToken(token: string | undefined, secret: stri
 }
 export function sessionSecret(): string | undefined {
   const secret = process.env.AGENT_COMPANY_SESSION_SECRET;
-  if (secret && secret.length >= 32) return secret;
-  if (process.env.NODE_ENV !== 'production' && secret) return secret;
+  if (secret && secret.length >= 32 && !secret.includes('replace-with')) return secret;
+  if (process.env.NODE_ENV !== 'production' && secret && !secret.includes('replace-with')) return secret;
   return undefined;
 }
 export function bridgeSecret(): string | undefined {

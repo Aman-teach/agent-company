@@ -9,9 +9,15 @@ npm install
 npm run db:setup
 npm run dev
 ```
-Open http://localhost:3000. You will be redirected to `/login`.
+Open http://localhost:3000. You will be redirected to `/login`. On first run, `/login` shows **Create your account**: enter your username or email, password and confirm password, then enter the dashboard. There is no default password.
 
-Before first run, set `AGENT_COMPANY_USERNAME`, `AGENT_COMPANY_PASSWORD_HASH`, `AGENT_COMPANY_SESSION_SECRET` and `MAX_BRIDGE_SECRET` in `.env`. Generate the hash with `printf '%s' 'your-long-password' | npm run auth:hash`. Plain `AGENT_COMPANY_PASSWORD` works only as a local fallback and is ignored in production.
+`npm run db:setup` creates local `.env` secrets if they are missing or still placeholders. An environment account (`AGENT_COMPANY_USERNAME` plus `AGENT_COMPANY_PASSWORD_HASH`) is optional and disables first-run setup when configured. Plain `AGENT_COMPANY_PASSWORD` works only as a local fallback and is ignored in production.
+
+Forgot the local password? Delete only the saved account, then create it again on `/login`:
+
+```bash
+AGENT_COMPANY_RESET_CONFIRM=DELETE_ACCOUNT npm run auth:reset
+```
 
 ## Optional Todoist
 Put `TODOIST_API_TOKEN` in local `.env`, restart dev server. Token never goes to GitHub.

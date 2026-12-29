@@ -24,18 +24,46 @@ export async function verifyPassword(password: string, stored: string): Promise<
   } catch { return false; }
 }
 
+export function normalizeUsername(username: string): string {
+  return username.trim().toLowerCase();
+}
+
+export function isValidPasswordHash(value: string | undefined): boolean {
+  if (!value) return false;
+  const parts = value.split('$');
+  return parts.length === 6 && parts[0] === 'scrypt' && parts.slice(1, 4).every((part) => /^\d+$/.test(part) && Number(part) > 0)
+    && /^[A-Za-z0-9_-]{16,}$/.test(parts[4]) && /^[A-Za-z0-9_-]{32,}$/.test(parts[5])
+    && !value.includes('replace-with');
+}
+
+function usableEnvPassword(): string | undefined {
+  const password = process.env.AGENT_COMPANY_PASSWORD;
+  if (!password || password.includes('replace-with')) return undefined;
+  return password;
+}
+
 export function authConfigured(): boolean {
-  return Boolean(process.env.AGENT_COMPANY_USERNAME && (process.env.AGENT_COMPANY_PASSWORD_HASH || (process.env.NODE_ENV !== 'production' && process.env.AGENT_COMPANY_PASSWORD)));
+  return Boolean(process.env.AGENT_COMPANY_USERNAME?.trim() && (isValidPasswordHash(process.env.AGENT_COMPANY_PASSWORD_HASH) || (process.env.NODE_ENV !== 'production' && usableEnvPassword())));
+}
+
+export function setupTokenRequired(): boolean {
+  return Boolean(process.env.AGENT_COMPANY_SETUP_TOKEN?.trim());
+}
+
+export function verifySetupToken(token: string | undefined): boolean {
+  const expected = process.env.AGENT_COMPANY_SETUP_TOKEN?.trim();
+  if (!expected) return true;
+  return timingSafeStringEqual(token || '', expected);
 }
 
 export async function verifyCredentials(username: string, password: string): Promise<boolean> {
-  const expectedUsername = process.env.AGENT_COMPANY_USERNAME || '';
-  const usernameOk = timingSafeStringEqual(username, expectedUsername);
+  const expectedUsername = normalizeUsername(process.env.AGENT_COMPANY_USERNAME || '');
+  const usernameOk = timingSafeStringEqual(normalizeUsername(username), expectedUsername);
   let passwordOk = false;
-  if (process.env.AGENT_COMPANY_PASSWORD_HASH) {
-    passwordOk = await verifyPassword(password, process.env.AGENT_COMPANY_PASSWORD_HASH);
-  } else if (process.env.NODE_ENV !== 'production' && process.env.AGENT_COMPANY_PASSWORD) {
-    passwordOk = timingSafeStringEqual(password, process.env.AGENT_COMPANY_PASSWORD);
+  if (isValidPasswordHash(process.env.AGENT_COMPANY_PASSWORD_HASH)) {
+    passwordOk = await verifyPassword(password, process.env.AGENT_COMPANY_PASSWORD_HASH!);
+  } else if (process.env.NODE_ENV !== 'production' && usableEnvPassword()) {
+    passwordOk = timingSafeStringEqual(password, usableEnvPassword()!);
   } else {
     // Spend comparable time when auth is not configured.
     await verifyPassword(password, await hashPassword('not-a-real-password'));

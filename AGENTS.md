@@ -14,6 +14,6 @@ Rules:
 - Keep scope stage-sized. Verify with typecheck, tests, build and screenshots.
 - Approval rule: nothing goes to Aman for approval without attached evidence/output when an output exists. Attach the actual report, website, form, PDF, Space, image, doc, sheet, file or link beside the approval so Aman can see it before deciding.
 - Max proactively manages through the dashboard and Kai thread: update jobs, threads, outputs, approvals, attachments and events as work moves.
-- Dashboard, reports and APIs require Aman's login. Only login, minimal health and secret-protected bridge routes are public.
+- Dashboard, reports and APIs require Aman's login. First-run `/login` creates the single account once when none exists; setup token required when configured. Only login/auth setup, minimal health and secret-protected bridge routes are public.
 - Max connects through the Max Bridge secret and event flow in DEPLOY.md. Kai routes through Max; do not fake direct Kai API access.
 - Graph connections stay smooth: curved live edges, calm flow pulse, hover/selected focus, no hard metadata labels.
