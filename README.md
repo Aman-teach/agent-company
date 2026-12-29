@@ -9,7 +9,9 @@ npm install
 npm run db:setup
 npm run dev
 ```
-Open http://localhost:3000
+Open http://localhost:3000. You will be redirected to `/login`.
+
+Before first run, set `AGENT_COMPANY_USERNAME`, `AGENT_COMPANY_PASSWORD_HASH`, `AGENT_COMPANY_SESSION_SECRET` and `MAX_BRIDGE_SECRET` in `.env`. Generate the hash with `printf '%s' 'your-long-password' | npm run auth:hash`. Plain `AGENT_COMPANY_PASSWORD` works only as a local fallback and is ignored in production.
 
 ## Optional Todoist
 Put `TODOIST_API_TOKEN` in local `.env`, restart dev server. Token never goes to GitHub.
@@ -18,7 +20,7 @@ Put `TODOIST_API_TOKEN` in local `.env`, restart dev server. Token never goes to
 ```bash
 npm run bridge
 ```
-The bridge polls `/api/bridge/events` and prints new company events. Set the same `MAX_BRIDGE_TOKEN` in `.env` for the app and bridge shell. Live UI updates use Server-Sent Events at `/api/events/stream`.
+The bridge polls `/api/bridge/events` and prints new company events. Set `MAX_BRIDGE_SECRET` in the app environment and bridge shell. The bridge sends it as a Bearer token; without it, bridge routes return 401. Live UI updates use Server-Sent Events at `/api/events/stream`.
 
 ## Verify
 ```bash
@@ -37,3 +39,6 @@ npm run build
 
 
 Salary uses Agent Credits (AC). Business revenue is recorded in rupees; ₹1 allocated to the pool equals 1 AC.
+
+## Live deployment and Max connection
+See [DEPLOY.md](DEPLOY.md) for Vercel/Railway/Render, Postgres, HTTPS, required secrets, backups and the Max Bridge flow. Production is not deployed from this repo automatically.

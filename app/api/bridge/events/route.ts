@@ -1,11 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { logEvent } from '@/lib/events';
-function authorized(req:Request){
-  const expected=process.env.MAX_BRIDGE_TOKEN;
-  if(!expected || expected==='change-me-local-only') return true;
-  return req.headers.get('x-max-bridge-token')===expected;
-}
+import { isBridgeAuthorized } from '@/lib/auth-core';
+function authorized(req:Request){ return isBridgeAuthorized(req.headers); }
 export async function GET(req:Request){
   if(!authorized(req)) return NextResponse.json({error:'Unauthorized bridge'},{status:401});
   const since=new URL(req.url).searchParams.get('since');

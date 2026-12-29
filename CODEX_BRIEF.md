@@ -197,3 +197,10 @@ Build like a proper company system Aman will use daily, not a demo.
 
 ## Approval attachments update
 Aman must see the actual thing before approving. Every approval with an existing output must carry one or more attachments: website, form, PDF, Space, image, doc, sheet, file or link. Attachments also belong on jobs, outputs and messages. Max proactively updates dashboard threads, jobs, outputs, approvals, attachments and events while managing Kai.
+
+
+## Security, live access and graph flow
+- Single-user login protects dashboard, reports and APIs. Password hash, session secret and bridge secret come from environment variables only.
+- Deploy-ready instructions live in DEPLOY.md. Do not deploy to an external host without Aman's account and approval.
+- Max connects through the secret-protected Max Bridge event flow. Kai routes through Max.
+- Max-Kai and Aman-Max graph connections must feel smooth: curved edges, subtle live pulse, hover/selected focus, polished pan/zoom controls.

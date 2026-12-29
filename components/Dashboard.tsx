@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Background, Controls, Handle, MarkerType, Position, ReactFlow, type Edge, type Node, type NodeProps } from '@xyflow/react';
+import { Background, BaseEdge, Controls, EdgeLabelRenderer, getBezierPath, Handle, MarkerType, MiniMap, Position, ReactFlow, type Edge, type EdgeProps, type Node, type NodeProps } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { motion } from 'framer-motion';
-import { BriefcaseBusiness, Check, CircleDollarSign, Clock3, Inbox, ListTodo, MessageSquareText, Pause, Plus, Radio, ChevronDown, Search, ShieldCheck, Sparkles, UserRound, X, ExternalLink, Paperclip, FileText, Image as ImageIcon, Globe2, FormInput, LayoutDashboard, Table2 } from 'lucide-react';
+import { BriefcaseBusiness, Check, CircleDollarSign, Clock3, Inbox, ListTodo, MessageSquareText, Pause, Plus, Radio, ChevronDown, Search, ShieldCheck, Sparkles, UserRound, X, LogOut, ExternalLink, Paperclip, FileText, Image as ImageIcon, Globe2, FormInput, LayoutDashboard, Table2 } from 'lucide-react';
 import { useUiStore } from '@/lib/store';
 import { agentCredits, rupees } from '@/lib/salary';
 
@@ -79,8 +79,8 @@ function AddAttachment({approvalId,onDone}:{approvalId:string;onDone:()=>void}){
 function AgentNode({data,selected}:NodeProps){
   const a=data.agent as Agent;
   const isMax=a.id==='max'; const future=a.kind==='future';
-  return <div className={`w-[210px] rounded-[22px] border bg-white px-4 pb-3 pt-4 text-[#17202b] shadow-[0_14px_36px_rgba(23,32,43,0.08)] ${isMax?'border-[#243b6b] ring-1 ring-[#243b6b]/20':future?'border-dashed border-[#c7ccc4]':'border-[#d9ddd8]'} ${selected?'outline outline-2 outline-offset-2 outline-[#8aa0c2]':''}`}>
-    <Handle type="target" position={Position.Top} className="!bg-[#aeb6af]" />
+  return <div className={`w-[210px] rounded-[22px] border bg-white px-4 pb-3 pt-4 text-[#17202b] shadow-[0_18px_48px_rgba(23,32,43,0.09)] transition-[border-color,box-shadow,outline-color] duration-200 ${isMax?'border-[#243b6b] ring-1 ring-[#243b6b]/20':future?'border-dashed border-[#c7ccc4]':'border-[#d9ddd8]'} ${selected?'outline outline-2 outline-offset-2 outline-[#8aa0c2]':''}`}>
+    <Handle type="target" position={Position.Top} className="!h-2 !w-2 !border-0 !bg-transparent opacity-0" />
     <div className="flex flex-col items-center text-center">
       <div className="relative"><AgentFace agent={a} size={isMax?82:72} /><span className={`absolute bottom-1 right-1 h-3.5 w-3.5 rounded-full border-2 border-white ${a.status==='working'?'bg-[#5f7d67]':a.status==='blocked'?'bg-[#b15c45]':a.status==='offline'?'bg-[#aeb6af]':'bg-[#c69a3a]'}`} /></div>
       <div className="mt-2 text-[16px] font-semibold leading-tight">{a.name}</div>
@@ -89,9 +89,25 @@ function AgentNode({data,selected}:NodeProps){
     </div>
     <div className="mt-3 line-clamp-2 min-h-[28px] text-center text-[11px] leading-snug text-[#68736d]">{a.currentWork}</div>
     {a.salaryTarget>0 && <div className="tabular mt-3 border-t border-[#eceee9] pt-2 text-center text-[11px] text-[#68736d]">{agentCredits(a.salaryTarget)}</div>}
-    <Handle type="source" position={Position.Bottom} className="!bg-[#aeb6af]" />
+    <Handle type="source" position={Position.Bottom} className="!h-2 !w-2 !border-0 !bg-transparent opacity-0" />
   </div>;
 }
+
+function SmoothEdge({id,sourceX,sourceY,targetX,targetY,sourcePosition,targetPosition,markerEnd,data}:EdgeProps){
+  const [path,labelX,labelY]=getBezierPath({sourceX,sourceY,sourcePosition,targetX,targetY,targetPosition,curvature:0.42});
+  const active=Boolean(data?.active); const dimmed=Boolean(data?.dimmed); const future=Boolean(data?.future);
+  const stroke=active?'#41634a':future?'#c7ccc4':'#9aa79d';
+  return <>
+    <path d={path} fill="none" stroke="transparent" strokeWidth={18} className="react-flow__edge-interaction" />
+    <BaseEdge id={id} path={path} markerEnd={markerEnd} style={{stroke,strokeWidth:active?2.6:1.8,strokeLinecap:'round',strokeDasharray:future?'2 7':'7 9',opacity:dimmed?0.28:0.92,transition:'opacity 180ms ease, stroke 180ms ease, stroke-width 180ms ease'}} />
+    {!future&&<circle r={active?4:3} fill={active?'#41634a':'#7f9687'} opacity={dimmed?0.18:0.9}>
+      <animateMotion dur={active?'2.2s':'3.4s'} repeatCount="indefinite" path={path} />
+    </circle>}
+    {active&&<EdgeLabelRenderer><div className="nodrag nopan pointer-events-none absolute rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-medium text-[#41634a] shadow-sm ring-1 ring-[#d9ddd8]" style={{transform:`translate(-50%,-50%) translate(${labelX}px,${labelY}px)`}}>live</div></EdgeLabelRenderer>}
+  </>;
+}
+const edgeTypes={smooth:SmoothEdge};
+
 const nodeTypes={agent:AgentNode};
 
 export default function Dashboard(){
@@ -110,6 +126,7 @@ export default function Dashboard(){
   const [jobFilter,setJobFilter]=useState('all');
   const [priority,setPriority]=useState('normal');
   const [dueLabel,setDueLabel]=useState('');
+  const [hoveredEdgeId,setHoveredEdgeId]=useState<string|null>(null);
   const [attachTitle,setAttachTitle]=useState(''); const [attachUrl,setAttachUrl]=useState(''); const [attachType,setAttachType]=useState('link');
 
   const stateQ=useQuery<State>({queryKey:['state'],queryFn:()=>fetchJson('/api/state')});
@@ -146,13 +163,16 @@ export default function Dashboard(){
   const nodes:Node[]=useMemo(()=> (data?.agents??[]).map(a=>({id:a.id,type:'agent',position:{x:a.x,y:a.y},data:{agent:a},selected:a.id===selectedAgentId,draggable:true})),[data,selectedAgentId]);
   const edges:Edge[]=useMemo(()=>{
     if(!data) return [];
-    const base:Edge[]=[
-      {id:'aman-max',source:'aman',target:'max',markerEnd:{type:MarkerType.ArrowClosed},animated:true},
-      {id:'max-kai',source:'max',target:'kai',markerEnd:{type:MarkerType.ArrowClosed},animated:true},
-    ];
-    data.agents.filter(a=>a.kind==='future').forEach(a=>base.push({id:`max-${a.id}`,source:'max',target:a.id,style:{strokeDasharray:'5 5'}}));
+    const makeEdge=(id:string,source:string,target:string,future=false):Edge=>{
+      const connected=selectedAgentId===source||selectedAgentId===target;
+      const active=hoveredEdgeId===id||connected;
+      return {id,source,target,type:'smooth',animated:false,markerEnd:{type:MarkerType.ArrowClosed,color:active?'#41634a':'#9aa79d',width:16,height:16},data:{active,dimmed:Boolean(hoveredEdgeId&&hoveredEdgeId!==id),future},interactionWidth:24};
+    };
+    const base:Edge[]=[makeEdge('aman-max','aman','max'),makeEdge('max-kai','max','kai')];
+    data.agents.filter(a=>a.kind==='future').forEach(a=>base.push(makeEdge(`max-${a.id}`,'max',a.id,true)));
+    data.agents.filter(a=>a.kind==='agent'&&a.id!=='kai').forEach(a=>base.push(makeEdge(`max-${a.id}`,'max',a.id)));
     return base;
-  },[data]);
+  },[data,hoveredEdgeId,selectedAgentId]);
 
   if(stateQ.isLoading) return <main className="grid min-h-screen place-items-center text-sm text-[#68736d]">Loading Agent Company…</main>;
   if(stateQ.error || !data) return <main className="mx-auto max-w-xl p-8"><h1 className="text-xl font-semibold">Database not ready</h1><p className="mt-2 text-sm text-[#68736d]">Run npm run db:setup, then refresh.</p></main>;
@@ -170,6 +190,7 @@ export default function Dashboard(){
           <span className="rounded-full bg-[#e7efe8] px-3 py-1 text-[#41634a]"><Radio className="mr-1 inline h-3.5 w-3.5" />{live}</span>
           <span className="tabular rounded-full bg-white px-3 py-1 ring-1 ring-[#d9ddd8]">Dec revenue {rupees(data.finance.monthRevenue)}</span>
           <span className="tabular rounded-full bg-white px-3 py-1 ring-1 ring-[#d9ddd8]">Pool {agentCredits(data.finance.pool)}</span>
+          <button onClick={async()=>{await fetch('/api/auth/logout',{method:'POST'}); window.location.assign('/login');}} className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 ring-1 ring-[#d9ddd8] transition hover:bg-[#f0f1ec]"><LogOut className="h-3.5 w-3.5" />Log out</button>
         </div>
       </div>
     </header>
@@ -177,9 +198,10 @@ export default function Dashboard(){
     <section className="mx-auto grid max-w-[1500px] gap-0 lg:grid-cols-[minmax(0,1fr)_390px]">
       <div className="min-w-0 border-b border-[#d9ddd8] lg:border-b-0 lg:border-r">
         <div className="h-[500px] min-h-[440px] bg-[#f3f4ef] sm:h-[560px] md:h-[640px]">
-          <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView fitViewOptions={{padding:0.18}} minZoom={0.28} maxZoom={1.4} onNodeClick={(_,node)=>{setSelectedAgentId(node.id); if(node.id==='kai'||node.id==='max') setAssignee(node.id);}} onNodeDragStop={(_,node)=>moveAgent.mutate({id:node.id,x:node.position.x,y:node.position.y})} proOptions={{hideAttribution:true}}>
-            <Background color="#d9ddd8" gap={28} size={1} />
-            <Controls showInteractive={false} />
+          <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} fitView fitViewOptions={{padding:0.22,duration:650}} minZoom={0.28} maxZoom={1.45} panOnScroll zoomOnScroll zoomOnPinch panOnDrag nodesDraggable nodesConnectable={false} elevateEdgesOnSelect connectionLineType={"bezier" as any} defaultEdgeOptions={{type:'smooth'}} onNodeClick={(_,node)=>{setSelectedAgentId(node.id); if(node.id==='kai'||node.id==='max') setAssignee(node.id);}} onNodeDragStop={(_,node)=>moveAgent.mutate({id:node.id,x:node.position.x,y:node.position.y})} onEdgeMouseEnter={(_,edge)=>setHoveredEdgeId(edge.id)} onEdgeMouseLeave={()=>setHoveredEdgeId(null)} proOptions={{hideAttribution:true}}>
+            <Background color="#dfe3dc" gap={30} size={1.15} />
+            <Controls showInteractive={false} position="bottom-left" />
+            <MiniMap pannable zoomable position="bottom-right" nodeColor={(node)=>node.id==='max'?'#41634a':node.id==='kai'?'#8aa0c2':'#c7ccc4'} maskColor="rgba(247,247,244,0.72)" className="!hidden !rounded-2xl !border !border-[#d9ddd8] !bg-white/85 !shadow-[0_14px_36px_rgba(23,32,43,0.10)] md:!block" />
           </ReactFlow>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#d9ddd8] bg-[#fbfbf8] px-4 py-3 text-sm md:px-6">

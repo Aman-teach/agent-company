@@ -20,3 +20,5 @@ No gradients, glassmorphism, neon glow, purple SaaS defaults, emoji icons, ident
 - Phone: graph remains first, inspector below, no sideways scroll.
 - Approvals show attachments first-class: title, type, creator, Open button, inline preview for image/PDF/website/form/Space where safe, fallback link for doc/sheet/file.
 - Recent Max/Kai activity stays visible near the graph.
+- Login is calm and private: one centred form, no company data before sign-in.
+- Graph edges are smooth bezier curves with a subtle flowing pulse. Hover or selected-agent connections strengthen; unrelated edges dim. Respect reduced motion.
