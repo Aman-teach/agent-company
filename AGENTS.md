@@ -7,7 +7,8 @@ Rules:
 - No client contact, publish, delete, spending, or vidIQ from this app without Aman's explicit instruction.
 - AI does not script for clients. Aman scripts and finalizes.
 - Instructions to Kai route through Max for QA. Do not fake a direct Kai API.
-- Salary is real rupees, funded only by recorded business revenue. No coins.
+- Salary uses Agent Credits (AC), a unique agent currency funded only by recorded business revenue. Revenue stays in rupees; ₹1 allocated to the pool equals 1 AC.
 - Secrets only in local `.env`. Never commit tokens.
-- Every job, message, approval, salary change and output writes an event.
+- Every job, message, approval, Agent Credits change and output writes an event.
+- Show agent faces in the graph and inspector. Do not show explanatory metadata labels in the UI.
 - Keep scope stage-sized. Verify with typecheck, tests, build and screenshots.

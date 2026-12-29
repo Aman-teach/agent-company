@@ -11,13 +11,13 @@ Company structure:
 - Max is chief of staff and sits in the centre of the system.
 - Kai is the only connected agent right now. Kai is client-work manager and connects to Max.
 - Future Muse agents will be added later and connect to Max by role: content manager, research, operations, sales, etc.
-- Byron Walsh is a client, not an employee, not team. Keep Byron outside the team graph as external client work only.
+- Keep client work separate from the agent graph.
 
 ## Main idea
 
 Full-fledged interactive system where Aman can:
 - See the whole agent company as an interactive graph
-- Max in the centre, Kai connected to Max, future agents connected to Max
+- Interactive graph with agent faces, names, status and current work
 - Click any agent and see role, status, current work, outputs, permissions, performance, salary
 - Instruct Kai from the app
 - Instruct Max from the app
@@ -48,7 +48,7 @@ Each job needs title, instruction, assigned agent, created by, status, priority,
 
 ## Salary system
 
-Each agent has a real salary system in rupees. Not coins. Not a game.
+Each agent has a salary system in Agent Credits (AC), a unique agent currency.
 - Aman is boss. Salary is funded only when the business makes money.
 - Max also has salary.
 - Kai also has salary.
@@ -60,8 +60,8 @@ Each agent has a real salary system in rupees. Not coins. Not a game.
 - Performance includes delivery, quality, speed, proactive work, mistakes and revenue impact.
 - Agents should work proactively because salary and bonus depend on real value.
 - Seed December revenue as 8687.38 rupees.
-- Starting editable settings: 30 percent salary pool, Max target 6000 rupees, Kai target 4000 rupees.
-- Show pool, earned salary, target, remaining, bonus and ledger clearly with tabular rupee numbers.
+- Starting editable settings: 30 percent pool, Max target 6000 AC, Kai target 4000 AC. Revenue stays in rupees; ₹1 allocated to the pool equals 1 AC.
+- Show pool, earned Agent Credits, target, remaining, bonus and ledger clearly with tabular numbers.
 
 ## Todoist
 
@@ -96,6 +96,8 @@ Use design references only for structure and quality gates, do not copy template
 Design rules:
 - Light, calm, premium, graph-first
 - The graph is the company, not cards first
+- No explanatory metadata labels in the UI
+- Agent faces lead the graph, not plain cards
 - No purple or indigo gradients
 - No glassmorphism
 - No neon glow
@@ -106,7 +108,7 @@ Design rules:
 - No three equal KPI cards with sentences under numbers
 - Colour only for status, attention and money
 - Medium font weights, strong hierarchy by size and spacing
-- Tabular numbers for rupees
+- Tabular numbers for revenue and Agent Credits
 - Dense scannable rows for jobs, threads, salary and events
 - Desktop must use full width
 - Phone must work without sideways scrolling
@@ -115,19 +117,19 @@ Design rules:
 
 ## Screens / areas
 
-1. Company graph: Aman boss on top, Max centre, Kai connected, future agent slots, Byron external client only outside team, drag nodes, zoom, click agent.
+1. Company graph: agent faces, names, status, current work, drag nodes with saved positions, zoom, click agent.
 2. Agent inspector: role, status, current work, salary, performance, permissions, outputs, instruct agent box.
 3. Jobs: all agent jobs with status filters.
 4. Threads: Aman-Max, Max-Kai and job communication.
 5. Approvals: decisions waiting for Aman.
-6. Salary: revenue, pool, agent salary, bonus, ledger, editable settings.
+6. Agent Credits: revenue, pool, earned credits, bonus, ledger, editable settings.
 7. Todoist: Aman tasks beside agent work.
 8. Outputs: reports and deliverables from Max and Kai.
 9. Events: full event log.
 
 ## Seed data
 
-Seed Aman boss, Max chief of staff centre, Kai client-work manager connected to Max, three future agent slots, December revenue 8687.38 rupees, salary settings above, and open items: 31 Dec finish-time idea decision, Tuesday Byron Option A/B decision, Kai mining QA result.
+Seed Aman, Max, Kai, three future agent slots, December revenue 8687.38 rupees, Agent Credits settings above, and open items: 31 Dec finish-time idea decision, Tuesday Byron Option A/B decision, Kai mining QA result.
 
 ## Local run
 
@@ -154,7 +156,7 @@ After coding, run it locally yourself and verify:
 - Kai is connected
 - Clicking Kai opens inspector
 - Instruct Kai creates a job and thread
-- Salary page shows December revenue, pool, Max salary and Kai salary
+- Agent Credits page shows December revenue, pool, Max credits and Kai credits
 - Todoist shows connected tasks or honest not-connected state
 - Approvals, Jobs, Threads, Outputs and Events load
 - No console errors

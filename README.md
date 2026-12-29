@@ -34,3 +34,6 @@ npm run build
 - `prisma/` SQLite schema and seed, Postgres-ready model design
 - `scripts/max-bridge.mjs` local Max Bridge worker
 - `DESIGN.md` design law, `AGENTS.md` company rules
+
+
+Salary uses Agent Credits (AC). Business revenue is recorded in rupees; ₹1 allocated to the pool equals 1 AC.
